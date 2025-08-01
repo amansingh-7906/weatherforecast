@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Weather Forecast</title>
+    <link rel="stylesheet" th:href="@{/style.css}" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #74ebd5, #ACB6E5);
+            margin: 0;
+            padding: 30px;
+        }
+        .container {
+            max-width: 800px;
+            background: white;
+            margin: auto;
+            padding: 30px 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        form {
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        input[type="text"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            flex-grow: 1;
+        }
+        button {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .section {
+            margin-top: 20px;
+        }
+        .label {
+            font-weight: 600;
+            color: #555;
+        }
+        .badge {
+            padding: 5px 10px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+        }
+        .Good { background: green; }
+        .Fair { background: #72c02c; }
+        .Moderate { background: #ffcc00; color: black; }
+        .Poor { background: orange; }
+        .Very\ Poor { background: red; }
+        .Unknown { background: gray; }
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        .data-block {
+            background: #f4f4f4;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        .weather-icon {
+            width: 60px;
+            height: 60px;
+            vertical-align: middle;
+        }
+        #loader {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        #loader img {
+            width: 60px;
+        }
+        .timestamp {
+            text-align: right;
+            color: gray;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        #accuracyChart {
+            max-width: 100%;
+            margin-top: 20px;
+        }
+    </style>
+    <script>
+        function showLoader() {
+            document.getElementById('loader').style.display = 'block';
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('timestamp').textContent = now.toLocaleString();
+        }
+
+        window.onload = updateDateTime;
+    </script>
+</head>
+<body>
+<div class="container">
+    <h1>🌦️ Weather Forecast</h1>
+
+    <form action="/weather" method="get" onsubmit="showLoader()">
+        <label for="city"><strong>Enter City Name:</strong></label>
+        <input type="text" name="city" id="city" placeholder="e.g. Delhi" required />
+        <button type="button" onclick="startVoiceInput()">🎙️</button>
+        <button type="submit">Get Weather</button>
+    </form>
+
+    <div id="loader">
+        <img src="https://i.imgur.com/llF5iyg.gif" alt="Loading..." />
+        <p>Fetching weather data...</p>
+    </div>
+
+    <div th:if="${weatherData}">
+        <div class="timestamp">
+            ⏱️ Last Updated: <span id="timestamp"></span>
+        </div>
+
+        <h2>📍 City: <span th:text="${cityName}">Delhi</span>
+            <img class="weather-icon"
+                 th:src="'https://openweathermap.org/img/wn/' + ${weatherData.icon} + '@2x.png'"
+                 alt="Weather Icon" />
+        </h2>
+
+        <div class="section">
+            <h3>☁️ Current Weather</h3>
+            <div class="section" th:if="${weatherData.alerts.size() > 0}">
+                <h3>🚨 Weather Alerts</h3>
+                <ul>
+                    <li th:each="alert : ${weatherData.alerts}" th:text="${alert}">Alert</li>
+                </ul>
+            </div>
+
+            <div class="section" th:if="${weatherData.clothingAdvice}">
+                <h3>👗 Clothing Advice</h3>
+                <p th:text="${weatherData.clothingAdvice}">Wear comfortable clothes.</p>
+            </div>
+
+
+            <div class="compare-grid">
+                <div class="data-block"><strong>Temperature:</strong> <span th:text="${weatherData.temp} + ' °C'">32°C</span></div>
+                <div class="data-block"><strong>Feels Like:</strong> <span th:text="${weatherData.feelsLike} + ' °C'">38°C</span></div>
+                <div class="data-block"><strong>Humidity:</strong> <span th:text="${weatherData.humidity} + ' %'">77%</span></div>
+                <div class="data-block"><strong>Weather Type:</strong> <span th:text="${weatherData.weatherMain}">Clouds</span></div>
+                <div class="data-block"><strong>Description:</strong> <span th:text="${weatherData.description}">Broken clouds</span></div>
+                <div class="data-block"><strong>Wind Speed:</strong> <span th:text="${weatherData.windSpeed} + ' m/s'">4.8 m/s</span></div>
+                <div class="data-block"><strong>Cloudiness:</strong> <span th:text="${weatherData.cloud} + ' %'">83%</span></div>
+                <div class="data-block"><strong>Sunrise:</strong> <span th:text="${weatherData.sunrise}">05:41</span></div>
+                <div class="data-block"><strong>Sunset:</strong> <span th:text="${weatherData.sunset}">19:13</span></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>🌫️ Air Quality</h3>
+            <p>
+                <span class="label">AQI:</span> <span th:text="${weatherData.aqi}">3</span>
+                (<span th:text="${weatherData.aqiCategory}"
+                       th:class="'badge ' + ${weatherData.aqiCategory.replace(' ', '\\ ')}">Moderate</span>)
+            </p>
+        </div>
+
+        <div class="section">
+            <h3>📊 Accuracy Comparison</h3>
+            <div th:if="${weatherData}">...</div>
+            <div class="compare-grid">
+                <div class="data-block"><strong>OpenWeather Temp:</strong> <span th:text="${weatherData.temp} + ' °C'">31.9°C</span></div>
+                <div class="data-block"><strong>Trusted Temp:</strong> <span th:text="${weatherData.temp2} + ' °C'">18.1°C</span></div>
+                <div class="data-block"><strong>Temperature Accuracy:</strong> <span th:text="${weatherData.tempAccuracy} + ' %'">56%</span></div>
+
+                <div class="data-block"><strong>OpenWeather Humidity:</strong> <span th:text="${weatherData.humidity} + ' %'">77%</span></div>
+                <div class="data-block"><strong>Trusted Humidity:</strong> <span th:text="${weatherData.humidity2} + ' %'">94%</span></div>
+                <div class="data-block"><strong>Humidity Accuracy:</strong> <span th:text="${weatherData.humidityAccuracy} + ' %'">77%</span></div>
+            </div>
+
+            <!-- Graph -->
+            <canvas id="accuracyChart"></canvas>
+            <script th:inline="javascript">
+                /*<![CDATA[*/
+                const tempAcc = [[${weatherData.tempAccuracy}]];
+                const humAcc = [[${weatherData.humidityAccuracy}]];
+                const overallAcc = [[${weatherData.accuracy}]];
+                const feelsAcc = 100 - Math.abs([[${weatherData.feelsLike}]] - [[${weatherData.temp2}]]) / [[${weatherData.feelsLike}]] * 100;
+                const windAcc = 100 - Math.abs([[${weatherData.windSpeed}]] - ([[${weatherData.windSpeed}]])) / [[${weatherData.windSpeed}]] * 100;
+                const cloudAcc = 100 - Math.abs([[${weatherData.cloud}]] - ([[${weatherData.cloud}]])) / [[${weatherData.cloud}]] * 100;
+
+                const ctx = document.getElementById('accuracyChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [
+                            'Temp Accuracy',
+                            'Humidity Accuracy',
+                            'Feels Like Accuracy',
+                            'Wind Speed Accuracy',
+                            'Cloudiness Accuracy',
+                            'Overall Accuracy'
+                        ],
+                        datasets: [{
+                            label: 'Accuracy (%)',
+                            data: [
+                                tempAcc.toFixed(2),
+                                humAcc.toFixed(2),
+                                feelsAcc.toFixed(2),
+                                windAcc.toFixed(2),
+                                cloudAcc.toFixed(2),
+                                overallAcc.toFixed(2)
+                            ],
+                            backgroundColor: [
+                                '#4e79a7', '#f28e2b', '#76b7b2',
+                                '#e15759', '#59a14f', '#af7aa1'
+                            ],
+                            borderColor: [
+                                '#3b638a', '#cc6b00', '#5f9c9a',
+                                '#b03d3f', '#3e7c36', '#945c97'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+                /*]]>*/
+            </script>
+        </div>
+        <div class="section">
+            <h3>📅 5-Day Forecast Comparison</h3>
+            <canvas id="forecastChart"></canvas>
+            <script th:inline="javascript">
+                /*<![CDATA[*/
+                const forecastOW = /*[[${weatherData.forecastOpenWeather}]]*/ [];
+                const forecastAPI = /*[[${weatherData.forecastWeatherAPI}]]*/ [];
+
+                const labels = forecastOW.map(day => day.date);
+                const owTemps = forecastOW.map(day => day.avgTemp.toFixed(1));
+                const apiTemps = forecastAPI.map(day => day.avgTemp.toFixed(1));
+
+                const owHumidity = forecastOW.map(day => day.avgHumidity);
+                const apiHumidity = forecastAPI.map(day => day.avgHumidity);
+
+                const ctxForecast = document.getElementById('forecastChart').getContext('2d');
+                new Chart(ctxForecast, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'OpenWeather Temp (°C)',
+                                data: owTemps,
+                                borderColor: '#007BFF',
+                                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                                tension: 0.3
+                            },
+                            {
+                                label: 'WeatherAPI Temp (°C)',
+                                data: apiTemps,
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                tension: 0.3
+                            },
+                            {
+                                label: 'OpenWeather Humidity (%)',
+                                data: owHumidity,
+                                borderColor: '#6610f2',
+                                backgroundColor: 'rgba(102, 16, 242, 0.1)',
+                                borderDash: [5, 5],
+                                tension: 0.3
+                            },
+                            {
+                                label: 'WeatherAPI Humidity (%)',
+                                data: apiHumidity,
+                                borderColor: '#fd7e14',
+                                backgroundColor: 'rgba(253, 126, 20, 0.1)',
+                                borderDash: [5, 5],
+                                tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'OpenWeather vs WeatherAPI - 5 Day Forecast'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false
+                            }
+                        }
+                    }
+                });
+                /*]]>*/
+            </script>
+
+
+        </div>
+
+    </div>
+</div>
+<script>
+    function startVoiceInput() {
+        if (!('webkitSpeechRecognition' in window)) {
+            alert("Voice recognition not supported in this browser.");
+            return;
+        }
+
+        const recognition = new webkitSpeechRecognition();
+        recognition.lang = "en-IN";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.start();
+
+        recognition.onresult = function (event) {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById("city").value = transcript;
+        };
+
+        recognition.onerror = function (event) {
+            console.error("Voice input error:", event.error);
+        };
+    }
+</script>
+
+</body>
+</html>
